@@ -2,14 +2,18 @@ use include_dir::{Dir, include_dir};
 use sherwood::Site;
 
 mod handlers;
+mod layouts;
 
 static CONTENT: Dir = include_dir!("$CARGO_MANIFEST_DIR/content");
 
-// The site: its content plus the dynamic pages in handlers/.
+// The site: its content, the dynamic pages in handlers/, and the layouts in
+// layouts/.
 fn site() -> Site {
     Site::new(&CONTENT)
         .route("/count", handlers::count::route)
         .route("/echo", handlers::echo::route)
+        .layout(layouts::project::LAYOUT)
+        .index_layout(layouts::projects::LAYOUT)
 }
 
 #[tokio::main]
@@ -75,6 +79,64 @@ mod tests {
         let req = Request::builder().uri("/about").body(Body::empty())?;
         let body = body_string(test_app()?.oneshot(req).await?).await?;
         assert!(body.contains("<title>About · Thom Bruce</title>"), "{body}");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn projects_listing_shows_repo_and_summary() -> TestResult {
+        // content/code/index.md sets `default_index_layout: projects`.
+        let req = Request::builder().uri("/code").body(Body::empty())?;
+        let body = body_string(test_app()?.oneshot(req).await?).await?;
+        assert!(
+            body.contains(r#"<h2><a href="/code/tonic">Tonic</a></h2><p>Rust · <a href="https://github.com/thombruce/tonic">"#),
+            "{body}"
+        );
+        assert!(body.contains("A git worktree companion"), "summary shown");
+        Ok(())
+    }
+
+    #[test]
+    fn project_terminal_versions_show_language_and_repo() -> Result<(), String> {
+        let content = site().load()?;
+        let doc = content
+            .docs
+            .iter()
+            .find(|d| d.path == "/code/tonic")
+            .ok_or("no /code/tonic")?;
+        let text = (crate::layouts::project::LAYOUT.text.ok_or("no text")?)(doc);
+        let lines: Vec<String> = text.lines.iter().map(ToString::to_string).collect();
+        assert_eq!(
+            lines.get(..3),
+            Some(
+                &[
+                    "Tonic".to_owned(),
+                    "Rust · thombruce/tonic".to_owned(),
+                    String::new()
+                ][..]
+            )
+        );
+
+        // Under the `projects` listing's entry over SSH: details, then summary.
+        let code = content
+            .listings
+            .iter()
+            .find(|l| l.path == "/code")
+            .ok_or("no /code")?;
+        let tonic = code
+            .entries
+            .iter()
+            .find(|e| e.path == "/code/tonic")
+            .ok_or("no tonic entry")?;
+        let detail = (crate::layouts::projects::LAYOUT.detail.ok_or("no detail")?)(tonic, &content);
+        assert_eq!(
+            detail.first().map(String::as_str),
+            Some("Rust · thombruce/tonic")
+        );
+        assert!(
+            detail
+                .get(1)
+                .is_some_and(|s| s.contains("git worktree companion"))
+        );
         Ok(())
     }
 

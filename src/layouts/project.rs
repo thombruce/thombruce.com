@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 
 use maud::{Markup, PreEscaped, html};
-use ratatui::text::{Line, Text};
-
-use super::{DocLayout, body_lines, dim_line, title_line};
-use crate::content::{Doc, strip_leading_h1};
-use crate::markdown;
+use sherwood::DocLayout;
+use sherwood::content::{Doc, strip_leading_h1};
+use sherwood::layouts::{body_lines, dim_line, title_line};
+use sherwood::markdown;
+use sherwood::ratatui::text::{Line, Text};
 
 pub const LAYOUT: DocLayout = DocLayout {
     name: "project",
@@ -39,7 +39,7 @@ fn text(doc: &Doc) -> Text<'static> {
 
 // "Rust · thombruce/inkpot", the repo linked to GitHub; empty if neither key
 // is set. Shared with the `projects` listing.
-pub(super) fn details_html(meta: &BTreeMap<String, String>) -> Markup {
+pub fn details_html(meta: &BTreeMap<String, String>) -> Markup {
     let language = value(meta, "language");
     let repo = value(meta, "repo");
     html! {
@@ -56,7 +56,7 @@ pub(super) fn details_html(meta: &BTreeMap<String, String>) -> Markup {
 }
 
 // The same details as plain text; None if neither key is set.
-pub(super) fn details_text(meta: &BTreeMap<String, String>) -> Option<String> {
+pub fn details_text(meta: &BTreeMap<String, String>) -> Option<String> {
     let parts: Vec<&str> = [value(meta, "language"), value(meta, "repo")]
         .into_iter()
         .flatten()
