@@ -3,9 +3,11 @@
 
 use maud::{Markup, html};
 
+use sherwood::IndexLayout;
+use sherwood::content::{Content, Entry, Listing};
+use sherwood::layouts::listing_intro;
+
 use super::project::{details_html, details_text};
-use super::{IndexLayout, listing_intro};
-use crate::content::{Content, Entry, Listing};
 
 pub const LAYOUT: IndexLayout = IndexLayout {
     name: "projects",

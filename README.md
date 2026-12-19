@@ -127,7 +127,7 @@ Available templates:
 
 The blog uses `default_layout: post`. The code section sets `default_layout: project` and `default_index_layout: projects`, which its Flexi subfolder inherits; the Colophon picks `layout: project` for itself. An unknown template name, or a page template used for a listing, stops the server at startup with an error naming the file.
 
-Templates live in the engine, `crates/sherwood/src/layouts/`, one file per template, with the HTML version and the terminal (SSH) version side by side. Without a terminal version, SSH shows the page generically. Over SSH a listing keeps its numbered entries, so a listing template's terminal version adds detail lines under each entry instead. To add a template, write `crates/sherwood/src/layouts/<name>.rs` and register it in its `mod.rs` (a `mod` line and a registry entry).
+`post` ships with the engine (`crates/sherwood/src/layouts/`); `project` and `projects` are this site's own, in `src/layouts/`. Each template is one file with the HTML version and the terminal (SSH) version side by side. Without a terminal version, SSH shows the page generically. Over SSH a listing keeps its numbered entries, so a listing template's terminal version adds detail lines under each entry instead. To add a template, write `src/layouts/<name>.rs` declaring a `LAYOUT`, add its `mod` line, and register it in `src/main.rs` with `.layout(…)` (pages) or `.index_layout(…)` (listings). A site template named like an engine one replaces it.
 
 ### Dynamic routes
 
