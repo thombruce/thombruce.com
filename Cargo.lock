@@ -2701,6 +2701,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "sherwood"
+version = "0.10.0"
+dependencies = [
+ "axum",
+ "drizzle-css",
+ "include_dir",
+ "maud",
+ "pulldown-cmark",
+ "rand 0.10.2",
+ "ratatui",
+ "russh",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3065,13 +3081,9 @@ name = "thombruce"
 version = "0.1.0"
 dependencies = [
  "axum",
- "drizzle-css",
  "include_dir",
  "maud",
- "pulldown-cmark",
- "rand 0.10.2",
- "ratatui",
- "russh",
+ "sherwood",
  "tokio",
  "tower",
 ]

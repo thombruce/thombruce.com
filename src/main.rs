@@ -1,78 +1,118 @@
-use std::net::SocketAddr;
-use std::sync::Arc;
+use include_dir::{Dir, include_dir};
+use sherwood::Site;
 
-use tokio::signal;
-
-mod content;
 mod handlers;
-mod layouts;
-mod markdown;
-mod routes;
-mod ssh;
-mod view;
+
+static CONTENT: Dir = include_dir!("$CARGO_MANIFEST_DIR/content");
+
+// The site: its content plus the dynamic pages in handlers/.
+fn site() -> Site {
+    Site::new(&CONTENT)
+        .route("/count", handlers::count::route)
+        .route("/echo", handlers::echo::route)
+}
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Discover all content once at startup; a malformed file fails here, loudly.
-    // Content at a path registered in code is skipped (with a warning); an
-    // unknown template name fails.
-    let content = Arc::new(content::load(routes::registry()).map_err(std::io::Error::other)?);
-    let app = routes::app(&content);
-
-    // Render (and most PaaS) inject the HTTP port via $PORT; fall back for local dev.
-    // SSH binds a high port locally (privileged ports need root); a host maps :22 to it.
-    let http_addr = SocketAddr::from(([0, 0, 0, 0], env_port("PORT", 3000)));
-    let ssh_addr = format!("0.0.0.0:{}", env_port("SSH_PORT", 2222));
-
-    // SSH frontend runs in the background; when the HTTP server returns on
-    // shutdown, the process exits and this task is dropped.
-    // ponytail: no graceful shutdown for SSH connections yet — add if abrupt
-    // disconnects on redeploy become a problem.
-    let ssh_content = Arc::clone(&content);
-    tokio::spawn(async move {
-        if let Err(err) = ssh::serve(ssh_addr, ssh_content).await {
-            eprintln!("ssh server error: {err}");
-        }
-    });
-
-    // run our app with hyper, listening on all interfaces (required in a container)
-    let listener = tokio::net::TcpListener::bind(http_addr).await?;
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
-
-    Ok(())
+    site().serve().await
 }
 
-fn env_port(var: &str, default: u16) -> u16 {
-    std::env::var(var)
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(default)
-}
+// Tests are allowed to panic (asserts); the panic-restriction lints target the
+// long-running server, not the test harness.
+#[cfg(test)]
+#[allow(clippy::panic_in_result_fn)]
+mod tests {
+    use super::site;
+    use axum::Router;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use axum::response::Response;
+    use tower::ServiceExt; // for `oneshot`
 
-// Resolves when the process receives Ctrl+C or SIGTERM (sent by the host on deploy/stop).
-async fn shutdown_signal() {
-    let ctrl_c = async {
-        // On error installing the handler, never resolve so the other branch still works.
-        if signal::ctrl_c().await.is_err() {
-            std::future::pending::<()>().await;
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    fn test_app() -> Result<Router, String> {
+        let site = site();
+        Ok(site.router(&site.load()?))
+    }
+
+    async fn body_string(res: Response) -> Result<String, Box<dyn std::error::Error>> {
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await?;
+        Ok(String::from_utf8(bytes.to_vec())?)
+    }
+
+    #[test]
+    fn real_content_loads() -> Result<(), String> {
+        let c = site().load()?;
+        assert!(c.home.is_some(), "content/index.md is the home page");
+        assert!(c.docs.iter().any(|d| d.path == "/code/inkpot"));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn every_doc_and_listing_is_served() -> TestResult {
+        let site = site();
+        let content = site.load()?;
+        let app = site.router(&content);
+        let paths = content
+            .docs
+            .iter()
+            .map(|d| &d.path)
+            .chain(content.listings.iter().map(|l| &l.path));
+        for path in paths {
+            let res = app
+                .clone()
+                .oneshot(Request::builder().uri(path).body(Body::empty())?)
+                .await?;
+            assert_eq!(res.status(), StatusCode::OK, "{path}");
         }
-    };
+        Ok(())
+    }
 
-    // unix-only; the host and local dev are both Linux. Add a #[cfg(not(unix))]
-    // fallback if a Windows target ever appears.
-    let terminate = async {
-        match signal::unix::signal(signal::unix::SignalKind::terminate()) {
-            Ok(mut sig) => {
-                sig.recv().await;
-            }
-            Err(_) => std::future::pending::<()>().await,
-        }
-    };
+    #[tokio::test]
+    async fn titles_carry_the_site_name() -> TestResult {
+        // content/index.md sets `site: Thom Bruce`.
+        let req = Request::builder().uri("/about").body(Body::empty())?;
+        let body = body_string(test_app()?.oneshot(req).await?).await?;
+        assert!(body.contains("<title>About · Thom Bruce</title>"), "{body}");
+        Ok(())
+    }
 
-    tokio::select! {
-        () = ctrl_c => {},
-        () = terminate => {},
+    #[tokio::test]
+    async fn count_increments_across_requests() -> TestResult {
+        // Router clones share the same atomic counter, so two hits count 1 then 2.
+        let app = test_app()?;
+        let first = app
+            .clone()
+            .oneshot(Request::builder().uri("/count").body(Body::empty())?)
+            .await?;
+        let second = app
+            .oneshot(Request::builder().uri("/count").body(Body::empty())?)
+            .await?;
+
+        assert!(
+            body_string(first)
+                .await?
+                .contains("served <strong>1</strong> time")
+        );
+        assert!(
+            body_string(second)
+                .await?
+                .contains("served <strong>2</strong> times")
+        );
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn echo_reflects_the_request() -> TestResult {
+        let req = Request::builder()
+            .uri("/echo")
+            .header("user-agent", "test-agent")
+            .body(Body::empty())?;
+        let body = body_string(test_app()?.oneshot(req).await?).await?;
+
+        assert!(body.contains("/echo"));
+        assert!(body.contains("test-agent"));
+        Ok(())
     }
 }

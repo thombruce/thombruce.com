@@ -1,5 +1,6 @@
 ---
 title: Home
+site: Thom Bruce
 nav: Home
 order: 0
 ---
