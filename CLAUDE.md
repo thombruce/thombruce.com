@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Personal website for thombruce.com. One binary serves two frontends from a shared content source: an Axum (Rust) HTTP site rendering HTML, and an SSH/TUI frontend rendering text. The engine is **Sherwood** (`thombruce/sherwood`, checked out at `../sherwood`; extracted from this repo in #28, its pre-extraction history lives here), a git dependency pinned by tag in `Cargo.toml`. This repo is the site: its `content/`, its dynamic pages and layouts, and a `main.rs` calling the engine. Engine internals are documented in `../sherwood/CLAUDE.md`; styling comes from drizzle-css (`../drizzle`). The three evolve together. Page content is authored as Markdown; HTML pages are styled with the classless drizzle-css framework.
+Personal website for thombruce.com. One binary serves two frontends from a shared content source: an Axum (Rust) HTTP site rendering HTML, and an SSH/TUI frontend rendering text. The engine is **Sherwood** (`thombruce/sherwood`, checked out at `../sherwood` in `~/Development/@Sherwood/`; extracted from this repo in #28, its pre-extraction history lives here), a git dependency pinned by tag in `Cargo.toml`. This repo is the site: its `content/`, its dynamic pages and layouts, and a `main.rs` calling the engine. Engine internals are documented in `../sherwood/CLAUDE.md`; styling comes from drizzle-css (`../drizzle`). The three evolve together. Page content is authored as Markdown; HTML pages are styled with the classless drizzle-css framework.
 
 ## Commands
 
@@ -20,24 +20,7 @@ Tests live in `#[cfg(test)]` modules beside the code (`src/main.rs`, `src/layout
 
 ### Working on the engine and stylesheet alongside the site
 
-A gitignored `.cargo/config.toml` patches both to their sibling checkouts:
-
-```toml
-[patch."https://github.com/thombruce/sherwood"]
-sherwood = { path = "../sherwood" }
-
-# drizzle-css reaches the site through sherwood.
-[patch.crates-io]
-drizzle-css = { path = "../drizzle" }
-```
-
-With it, `cargo build`/`test` here use `../sherwood` and `../drizzle` as-is: no tag or release needed. CI and the Docker build don't see it and use the pinned tag and crates.io. Drizzle embeds its committed `dist/`, so after a `css/` edit run `cargo run --release --features build --bin drizzle-build` in `../drizzle` before the change shows here. Sherwood accepts any compatible `drizzle-css` 0.1.x, so a local Drizzle version bump still resolves.
-
-**Gotcha:** while patched, Cargo rewrites `Cargo.lock`'s sherwood and drizzle-css entries to path sources. Don't commit that: `git checkout Cargo.lock`, or regenerate with the override moved aside.
-
-To ship:
-- **An engine change:** merge it in `thombruce/sherwood` (with merge commits, not squash, to keep the imported history), tag `v0.10.0-alpha.N`, and bump the tag here.
-- **A stylesheet change:** release `drizzle-css` (CI publishes on release tags), then `cargo update -p drizzle-css` here. No Sherwood release is needed within 0.1.x.
+This repo sits in `~/Development/@Sherwood/` beside `sherwood/` and `drizzle/`. The parent `@Sherwood/CLAUDE.md` covers working across them: the gitignored `.cargo/config.toml` override that builds against the sibling checkouts, its `Cargo.lock` gotcha (never commit the path-sourced lockfile), and how engine and stylesheet changes are released and picked up here.
 
 ## Architecture
 
