@@ -93,6 +93,7 @@ strict: true
 **Rules are inherited, key by key.** A subdirectory inherits each rule from the nearest directory above it that sets it, and overrides only what it sets itself. To switch a rule off, set it explicitly: `required:` (empty), `strict: false`, or `sort:` (empty, meaning sort by filename).
 
 **Rules in `content/index.md` apply site-wide.** The home page's frontmatter doubles as site config, so `strict: true` there makes the whole site strict.
+Its `site` key names the site, shown after every page title (`About · Thom Bruce`).
 
 Schema keys only work in an `index.md`; anywhere else they're an error. `index.md` files aren't checked against the schema themselves.
 
@@ -126,11 +127,11 @@ Available templates:
 
 The blog uses `default_layout: post`. The code section sets `default_layout: project` and `default_index_layout: projects`, which its Flexi subfolder inherits; the Colophon picks `layout: project` for itself. An unknown template name, or a page template used for a listing, stops the server at startup with an error naming the file.
 
-Templates live in `src/layouts/`, one file per template, with the HTML version and the terminal (SSH) version side by side. Without a terminal version, SSH shows the page generically. Over SSH a listing keeps its numbered entries, so a listing template's terminal version adds detail lines under each entry instead. To add a template, write `src/layouts/<name>.rs` and register it in `src/layouts/mod.rs` (a `mod` line and a registry entry).
+Templates live in the engine, `crates/sherwood/src/layouts/`, one file per template, with the HTML version and the terminal (SSH) version side by side. Without a terminal version, SSH shows the page generically. Over SSH a listing keeps its numbered entries, so a listing template's terminal version adds detail lines under each entry instead. To add a template, write `crates/sherwood/src/layouts/<name>.rs` and register it in its `mod.rs` (a `mod` line and a registry entry).
 
 ### Dynamic routes
 
-Some routes are registered in code rather than written as content: `/style.css`, plus the per-request `/count` and `/echo` pages. They take precedence. A content file or directory at one of those paths is skipped, with a warning when the server starts. To add one, see `REGISTERED` in `src/routes.rs`.
+Some routes are registered in code rather than written as content: `/style.css`, plus the per-request `/count` and `/echo` pages. They take precedence. A content file or directory at one of those paths is skipped, with a warning when the server starts. To add one, write a `route(content)` factory in `src/handlers/` and register it with `.route(path, factory)` in `src/main.rs`.
 
 ## Over SSH
 

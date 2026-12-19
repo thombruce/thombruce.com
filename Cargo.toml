@@ -1,3 +1,9 @@
+[workspace]
+members = [".", "crates/sherwood"]
+# Plain `cargo test` / `cargo clippy` cover the engine too, not just the site.
+default-members = [".", "crates/sherwood"]
+resolver = "3"
+
 [package]
 name = "thombruce"
 version = "0.1.0"
@@ -5,23 +11,18 @@ edition = "2024"
 
 [dependencies]
 axum = "0.8.9"
-drizzle-css = "=0.1.7"
 include_dir = "0.7.4"
-maud = { version = "0.27.0", features = ["axum"] }
-pulldown-cmark = "0.13.4"
-rand = "0.10.2"
-# Two unstable features are opt-in APIs we depend on: draining the backend's
-# ANSI buffer to flush over SSH (backend-writer) and exact wrapped-line counts
-# for scroll clamping (rendered-line-info). ponytail: pin exact; a ratatui bump
-# may rename/stabilise them — revisit ssh.rs's render/scroll if so.
-ratatui = { version = "=0.30.2", features = [
-    "unstable-backend-writer",
-    "unstable-rendered-line-info",
-] }
-russh = "0.62.5"
+maud = "0.27.0"
+sherwood = { path = "crates/sherwood" }
 tokio = { version = "1.53.1", features = ["full"] }
 
-[lints.clippy]
+[lints]
+workspace = true
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }
+
+[workspace.lints.clippy]
 # UM, ACTUALLY
 pedantic = { level = "warn", priority = -1 }
 # DEVELOPING LINTS
@@ -40,6 +41,3 @@ panic_in_result_fn = "deny"
 panic = "deny"
 exit = "deny"
 as_conversions = "deny"
-
-[dev-dependencies]
-tower = { version = "0.5.3", features = ["util"] }
