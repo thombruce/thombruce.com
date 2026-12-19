@@ -2702,8 +2702,8 @@ dependencies = [
 
 [[package]]
 name = "sherwood"
-version = "0.10.0-alpha.1"
-source = "git+https://github.com/thombruce/sherwood?tag=v0.10.0-alpha.1#3f15aa731b9a5837103565f6da30a45be5d85841"
+version = "0.10.0-alpha.2"
+source = "git+https://github.com/thombruce/sherwood?tag=v0.10.0-alpha.2#9791506077376b957c5a3d95fba8bb9b5c68f931"
 dependencies = [
  "axum",
  "drizzle-css",

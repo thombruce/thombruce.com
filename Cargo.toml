@@ -9,7 +9,7 @@ include_dir = "0.7.4"
 maud = "0.27.0"
 # The engine, developed in its own repo. For local co-development, a
 # gitignored .cargo/config.toml patches this to ../sherwood.
-sherwood = { git = "https://github.com/thombruce/sherwood", tag = "v0.10.0-alpha.1" }
+sherwood = { git = "https://github.com/thombruce/sherwood", tag = "v0.10.0-alpha.2" }
 tokio = { version = "1.53.1", features = ["full"] }
 
 
