@@ -5,7 +5,7 @@ Personal website of Thom Bruce, served two ways from one binary:
 - **HTTP**: [thombruce.com](https://thombruce.com), HTML rendered by [Axum](https://github.com/tokio-rs/axum) and styled with the classless [drizzle-css](https://crates.io/crates/drizzle-css).
 - **SSH**: `ssh thombruce.com`, the same content as a terminal UI built with [russh](https://github.com/Eugeny/russh) and [ratatui](https://ratatui.rs).
 
-Content is plain Markdown in `content/`. The directory structure *is* the site: there are no routes to wire up and no nav to maintain.
+Content is plain Markdown in `content/`. The directory structure *is* the site: there are no routes to wire up and no nav to maintain. The engine behind it is [Sherwood](https://github.com/thombruce/sherwood), which this site uses as a git dependency.
 
 ## Quick start
 
@@ -127,7 +127,7 @@ Available templates:
 
 The blog uses `default_layout: post`. The code section sets `default_layout: project` and `default_index_layout: projects`, which its Flexi subfolder inherits; the Colophon picks `layout: project` for itself. An unknown template name, or a page template used for a listing, stops the server at startup with an error naming the file.
 
-`post` ships with the engine (`crates/sherwood/src/layouts/`); `project` and `projects` are this site's own, in `src/layouts/`. Each template is one file with the HTML version and the terminal (SSH) version side by side. Without a terminal version, SSH shows the page generically. Over SSH a listing keeps its numbered entries, so a listing template's terminal version adds detail lines under each entry instead. To add a template, write `src/layouts/<name>.rs` declaring a `LAYOUT`, add its `mod` line, and register it in `src/main.rs` with `.layout(…)` (pages) or `.index_layout(…)` (listings). A site template named like an engine one replaces it.
+`post` ships with the engine, [Sherwood](https://github.com/thombruce/sherwood); `project` and `projects` are this site's own, in `src/layouts/`. Each template is one file with the HTML version and the terminal (SSH) version side by side. Without a terminal version, SSH shows the page generically. Over SSH a listing keeps its numbered entries, so a listing template's terminal version adds detail lines under each entry instead. To add a template, write `src/layouts/<name>.rs` declaring a `LAYOUT`, add its `mod` line, and register it in `src/main.rs` with `.layout(…)` (pages) or `.index_layout(…)` (listings). A site template named like an engine one replaces it.
 
 ### Dynamic routes
 

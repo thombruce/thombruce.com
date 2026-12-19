@@ -1,3 +1,0 @@
-# Inkpot
-
-A writing format.
