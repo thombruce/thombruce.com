@@ -2702,7 +2702,8 @@ dependencies = [
 
 [[package]]
 name = "sherwood"
-version = "0.10.0"
+version = "0.10.0-alpha.1"
+source = "git+https://github.com/thombruce/sherwood?tag=v0.10.0-alpha.1#3f15aa731b9a5837103565f6da30a45be5d85841"
 dependencies = [
  "axum",
  "drizzle-css",
@@ -2713,7 +2714,6 @@ dependencies = [
  "ratatui",
  "russh",
  "tokio",
- "tower",
 ]
 
 [[package]]
