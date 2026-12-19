@@ -18,16 +18,26 @@ Rust edition 2024.
 
 Tests live in `#[cfg(test)]` modules beside the code (`src/main.rs`, `src/layouts/project.rs`). The router is exercised by building `site().router()` and driving it with `tower`'s `oneshot` (no live port). They cover the real `content/`: it loads, every doc/listing is served, `/count` increments, `/echo` reflects the request, titles carry the site name, and the `project`/`projects` HTML and terminal versions. Test modules carry `#[allow(clippy::panic_in_result_fn)]` because assertions panic by design — the panic-restriction lints target the server, not tests.
 
-### Working on the engine alongside the site
+### Working on the engine and stylesheet alongside the site
 
-A gitignored `.cargo/config.toml` patches the dependency to the sibling checkout:
+A gitignored `.cargo/config.toml` patches both to their sibling checkouts:
 
 ```toml
 [patch."https://github.com/thombruce/sherwood"]
 sherwood = { path = "../sherwood" }
+
+# drizzle-css reaches the site through sherwood.
+[patch.crates-io]
+drizzle-css = { path = "../drizzle" }
 ```
 
-With it, `cargo build`/`test` here use `../sherwood` as-is, no tag needed. CI and the Docker build don't see it and use the tag. **Gotcha:** while patched, Cargo rewrites `Cargo.lock`'s sherwood entry to the path source — don't commit that (`git checkout Cargo.lock`, or regenerate with the override moved aside). To ship an engine change: merge it in `thombruce/sherwood` (merge commits there, not squash, keep the imported history), tag `v0.10.0-alpha.N`, bump the tag here.
+With it, `cargo build`/`test` here use `../sherwood` and `../drizzle` as-is: no tag or release needed. CI and the Docker build don't see it and use the pinned tag and crates.io. Drizzle embeds its committed `dist/`, so after a `css/` edit run `cargo run --release --features build --bin drizzle-build` in `../drizzle` before the change shows here. Sherwood accepts any compatible `drizzle-css` 0.1.x, so a local Drizzle version bump still resolves.
+
+**Gotcha:** while patched, Cargo rewrites `Cargo.lock`'s sherwood and drizzle-css entries to path sources. Don't commit that: `git checkout Cargo.lock`, or regenerate with the override moved aside.
+
+To ship:
+- **An engine change:** merge it in `thombruce/sherwood` (with merge commits, not squash, to keep the imported history), tag `v0.10.0-alpha.N`, and bump the tag here.
+- **A stylesheet change:** release `drizzle-css` (CI publishes on release tags), then `cargo update -p drizzle-css` here. No Sherwood release is needed within 0.1.x.
 
 ## Architecture
 
