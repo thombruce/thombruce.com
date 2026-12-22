@@ -18,7 +18,8 @@ fn site() -> Site {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    site().serve().await
+    site().serve().await?;
+    Ok(())
 }
 
 // Tests are allowed to panic (asserts); the panic-restriction lints target the
@@ -35,7 +36,7 @@ mod tests {
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-    fn test_app() -> Result<Router, String> {
+    fn test_app() -> Result<Router, Box<dyn std::error::Error>> {
         let site = site();
         Ok(site.router(&site.load()?))
     }
@@ -46,7 +47,7 @@ mod tests {
     }
 
     #[test]
-    fn real_content_loads() -> Result<(), String> {
+    fn real_content_loads() -> TestResult {
         let c = site().load()?;
         assert!(c.home.is_some(), "content/index.md is the home page");
         assert!(c.docs.iter().any(|d| d.path == "/code/inkpot"));
@@ -96,7 +97,7 @@ mod tests {
     }
 
     #[test]
-    fn project_terminal_versions_show_language_and_repo() -> Result<(), String> {
+    fn project_terminal_versions_show_language_and_repo() -> TestResult {
         let content = site().load()?;
         let doc = content
             .docs
