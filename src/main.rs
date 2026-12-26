@@ -1,3 +1,4 @@
+use axum::routing::get;
 use include_dir::{Dir, include_dir};
 use sherwood::Site;
 
@@ -10,8 +11,8 @@ static CONTENT: Dir = include_dir!("$CARGO_MANIFEST_DIR/content");
 // layouts/.
 fn site() -> Site {
     Site::new(&CONTENT)
-        .route("/count", handlers::count::route)
-        .route("/echo", handlers::echo::route)
+        .route("/count", handlers::count::route())
+        .route("/echo", get(handlers::echo::show))
         .layout(layouts::project::LAYOUT)
         .index_layout(layouts::projects::LAYOUT)
 }
