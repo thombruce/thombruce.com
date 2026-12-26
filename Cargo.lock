@@ -2495,9 +2495,9 @@ dependencies = [
 
 [[package]]
 name = "russh"
-version = "0.62.5"
+version = "0.62.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "da7c230e0ed9cbeb92fbad6c8848985d6df2a1464c0dc247a021abd666e9005e"
+checksum = "9decb68e4e44e1079700e54f17c8f23806ec53d7e0db73ab1c71d9dabc666812"
 dependencies = [
  "aes",
  "aws-lc-rs",
@@ -2812,8 +2812,8 @@ dependencies = [
 
 [[package]]
 name = "sherwood"
-version = "0.10.0-alpha.6"
-source = "git+https://github.com/thombruce/sherwood?tag=v0.10.0-alpha.6#20fe8c1332ab1c721048bc6affcb0e7e498353a5"
+version = "0.10.0-alpha.10"
+source = "git+https://github.com/thombruce/sherwood?tag=v0.10.0-alpha.10#faa7fb4b87a538a6f378ce3906ee6dfee0b76932"
 dependencies = [
  "axum",
  "drizzle-css",
