@@ -146,6 +146,8 @@ Some routes are registered in code rather than written as content: `/style.css`,
 | `help`       | list the commands                                        |
 | `exit`       | leave (Ctrl-C or Ctrl-D too)                             |
 
+On a page, names are found beside it: from About, `cd contact` works, and `cd ..` goes up to the page's directory.
+
 `↑`/`↓` scroll the page (`PgUp`/`PgDn` too, where the keyboard has them). `Tab` completes a command or path; `←`/`→`, `Home`/`End` move along the line. There's no command history: the arrows scroll.
 
 ## Development

@@ -79,7 +79,7 @@ impl Terminal {
                 self.output.clear();
                 return Step::Stay;
             }
-            "exit" | "logout" => return Step::Quit,
+            "exit" => return Step::Quit,
             _ => vec![format!("{command}: command not found")],
         };
         self.output = std::iter::once(Line::from(format!("{PROMPT}{input}")))
@@ -89,7 +89,7 @@ impl Terminal {
     }
 
     fn ls(&self, arg: Option<&str>) -> Vec<String> {
-        let path = arg.map_or_else(|| self.cwd.clone(), |arg| self.resolve(arg));
+        let path = arg.map_or_else(|| self.dir(), |arg| self.locate(arg));
         match self.kind(&path) {
             Kind::Dir => {
                 let names: Vec<String> = self
@@ -113,7 +113,7 @@ impl Terminal {
     }
 
     fn cd(&mut self, arg: Option<&str>) -> Vec<String> {
-        let path = arg.map_or_else(|| "/".to_owned(), |arg| self.resolve(arg));
+        let path = arg.map_or_else(|| "/".to_owned(), |arg| self.locate(arg));
         if self.kind(&path) == Kind::Missing {
             return vec![format!(
                 "cd: no such file or directory: {}",
@@ -125,25 +125,25 @@ impl Terminal {
         Vec::new()
     }
 
-    // An argument as an absolute path: relative to where the visitor is,
-    // unless it starts at `/` or `~` (home); `.` and `..` as in a shell.
-    fn resolve(&self, arg: &str) -> String {
-        let (base, rest) = match arg.strip_prefix('~') {
-            Some(rest) if rest.is_empty() || rest.starts_with('/') => ("", rest),
-            _ if arg.starts_with('/') => ("", arg),
-            _ => (self.cwd.as_str(), arg),
-        };
-        let mut parts: Vec<&str> = base.split('/').filter(|s| !s.is_empty()).collect();
-        for segment in rest.split('/') {
-            match segment {
-                "" | "." => {}
-                ".." => {
-                    parts.pop();
-                }
-                name => parts.push(name),
-            }
+    // Where the visitor is, as a directory: a page's own, or `cwd` itself.
+    fn dir(&self) -> String {
+        if self.kind(&self.cwd) == Kind::Page {
+            parent(&self.cwd).to_owned()
+        } else {
+            self.cwd.clone()
         }
-        format!("/{}", parts.join("/"))
+    }
+
+    // An argument as an absolute path. On a page, a name that isn't under it
+    // (and nothing is: pages hold nothing) is tried beside it, so `cd
+    // contact` works from About, while `..` still goes up to its directory.
+    fn locate(&self, arg: &str) -> String {
+        let path = resolve(&self.cwd, arg);
+        if self.kind(&path) == Kind::Missing && self.kind(&self.cwd) == Kind::Page {
+            resolve(&self.dir(), arg)
+        } else {
+            path
+        }
     }
 
     fn kind(&self, path: &str) -> Kind {
@@ -193,28 +193,31 @@ impl Terminal {
     // One match fills it in; several are listed, and their common start
     // filled in.
     fn complete(&mut self) {
-        let text = self.line.text().to_owned();
         // Only at the end of the line, where the word being typed is.
-        if self.line.before_cursor() != text {
+        if self.line.before_cursor() != self.line.text() {
             return;
         }
-        let (head, word) = text
+        let text = self.line.text().trim_start().to_owned();
+        let (head, typed) = text
             .rsplit_once(' ')
             .map_or(("", text.as_str()), |(h, w)| (h, w));
-        let candidates: Vec<String> = if head.trim().is_empty() && !text.contains(' ') {
+        let command = !text.contains(' ');
+        // `~` alone means home, so complete what's in it.
+        let word = if typed == "~" { "~/" } else { typed };
+        let candidates: Vec<String> = if command {
             COMMANDS
                 .iter()
                 .filter(|c| c.starts_with(word))
-                .map(|c| format!("{c} "))
+                .map(|c| (*c).to_owned())
                 .collect()
         } else {
             let (dir, stem) = word.rsplit_once('/').map_or(("", word), |(d, s)| (d, s));
             let dir_path = if dir.is_empty() && word.starts_with('/') {
                 "/".to_owned()
             } else if dir.is_empty() {
-                self.cwd.clone()
+                self.dir()
             } else {
-                self.resolve(dir)
+                self.locate(dir)
             };
             let prefix = if word.contains('/') {
                 format!("{dir}/")
@@ -227,17 +230,19 @@ impl Terminal {
                 .map(|(name, is_dir)| format!("{prefix}{name}{}", if is_dir { "/" } else { "" }))
                 .collect()
         };
-        let lead = if head.is_empty() && !text.contains(' ') {
+        let lead = if command {
             String::new()
         } else {
             format!("{head} ")
         };
         match candidates.as_slice() {
             [] => {}
+            // A command is followed by its argument.
+            [only] if command => self.set_line(&format!("{only} ")),
             [only] => self.set_line(&format!("{lead}{only}")),
             several => {
                 let common = common_prefix(several);
-                if common.len() > word.len() {
+                if common.len() > typed.len() {
                     self.set_line(&format!("{lead}{common}"));
                 }
                 self.output = vec![
@@ -284,10 +289,13 @@ impl SshLayout for Terminal {
         let before = u16::try_from(before).unwrap_or(u16::MAX);
         let overflow = before.saturating_sub(prompt.width.saturating_sub(1));
         frame.render_widget(Paragraph::new(typed).scroll((0, overflow)), prompt);
-        frame.set_cursor_position((
-            prompt.x.saturating_add(before.saturating_sub(overflow)),
-            prompt.y,
-        ));
+        // A terminal too short to show the prompt gets no cursor either.
+        if prompt.height > 0 {
+            frame.set_cursor_position((
+                prompt.x.saturating_add(before.saturating_sub(overflow)),
+                prompt.y,
+            ));
+        }
     }
 
     fn key(&mut self, key: Key) -> Step {
@@ -316,6 +324,35 @@ enum Kind {
     Dir,
     Page,
     Missing,
+}
+
+// `arg` as an absolute path from `base`, unless it starts at `/` or `~`
+// (home); `.` and `..` as in a shell, stopping at the root.
+fn resolve(base: &str, arg: &str) -> String {
+    let (base, rest) = match arg.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with('/') => ("", rest),
+        _ if arg.starts_with('/') => ("", arg),
+        _ => (base, arg),
+    };
+    let mut parts: Vec<&str> = base.split('/').filter(|s| !s.is_empty()).collect();
+    for segment in rest.split('/') {
+        match segment {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            name => parts.push(name),
+        }
+    }
+    format!("/{}", parts.join("/"))
+}
+
+// The directory a path sits in.
+fn parent(path: &str) -> &str {
+    match path.rsplit_once('/') {
+        Some(("", _)) | None => "/",
+        Some((head, _)) => head,
+    }
 }
 
 // The last segment of a path: its name in `ls`.
@@ -420,6 +457,29 @@ mod tests {
     }
 
     #[test]
+    fn on_a_page_names_resolve_beside_it() -> TestResult {
+        let mut t = terminal()?;
+        type_line(&mut t, "cd about");
+        type_line(&mut t, "cd contact");
+        assert_eq!(t.cwd, "/contact", "a sibling, without ../");
+        type_line(&mut t, "ls");
+        assert_eq!(
+            output(&t).get(1).map(String::as_str),
+            Some("about  blog/  code/  colophon  contact"),
+            "ls on a page lists its directory"
+        );
+        type_line(&mut t, "cd /code/inkpot");
+        type_line(&mut t, "cd ..");
+        assert_eq!(t.cwd, "/code", ".. from a page is its directory");
+        type_line(&mut t, "cd inkpot");
+        type_line(&mut t, "cd tonic");
+        assert_eq!(t.cwd, "/code/tonic");
+        type_line(&mut t, "cd ../tonic");
+        assert_eq!(t.cwd, "/code/tonic", "../ still works");
+        Ok(())
+    }
+
+    #[test]
     fn exit_quits_and_unknown_commands_say_so() -> TestResult {
         let mut t = terminal()?;
         assert_eq!(type_line(&mut t, "rm -rf /"), Step::Stay);
@@ -455,6 +515,15 @@ mod tests {
             Some("code/  colophon  contact")
         );
         assert_eq!(tab(&mut t, "c"), "c", "cd and clear");
+        assert_eq!(output(&t).get(1).map(String::as_str), Some("cd  clear"));
+        assert_eq!(tab(&mut t, "  pw"), "pwd ", "leading spaces");
+        assert_eq!(tab(&mut t, "cd ~"), "cd ~/");
+        assert_eq!(tab(&mut t, "cd /code/to"), "cd /code/tonic");
+        // From a page, names complete beside it.
+        t.line.take();
+        type_line(&mut t, "cd /code/inkpot");
+        assert_eq!(t.cwd, "/code/inkpot");
+        assert_eq!(tab(&mut t, "cd to"), "cd tonic");
         Ok(())
     }
 
@@ -471,6 +540,18 @@ mod tests {
         assert!(drawn.contains("Type help"), "{drawn}");
         // The column is centered: 10 columns in, then "$ ls".
         assert_eq!(screen.get_cursor_position()?, (14, 19).into());
+        Ok(())
+    }
+
+    #[test]
+    fn a_tiny_terminal_draws_without_a_stray_cursor() -> TestResult {
+        let mut t = terminal()?;
+        for (w, h) in [(1, 1), (80, 1), (2, 2), (10, 3)] {
+            let mut screen = Screen::new(TestBackend::new(w, h))?;
+            screen.draw(|f| t.draw(f))?;
+            let cursor = screen.get_cursor_position()?;
+            assert!(cursor.x < w && cursor.y < h, "{w}x{h}: {cursor:?}");
+        }
         Ok(())
     }
 }
