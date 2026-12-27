@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Personal website for thombruce.com. One binary serves two frontends from a shared content source: an Axum (Rust) HTTP site rendering HTML, and an SSH/TUI frontend rendering text. The engine is **Sherwood** (`thombruce/sherwood`, checked out at `../sherwood` in `~/Development/@Sherwood/`; extracted from this repo in #28, its pre-extraction history lives here), a git dependency pinned by tag in `Cargo.toml`. This repo is the site: its `content/`, its dynamic pages and layouts, and a `main.rs` calling the engine. Engine internals are documented in `../sherwood/CLAUDE.md`; styling comes from drizzle-css (`../drizzle`). The three evolve together. Page content is authored as Markdown; HTML pages are styled with the classless drizzle-css framework.
+Personal website for thombruce.com. One binary serves two frontends from a shared content source: an Axum (Rust) HTTP site rendering HTML, and an SSH/TUI frontend rendering text. The engine is **Sherwood** (`thombruce/sherwood`, checked out at `../sherwood` in `~/Development/@Sherwood/`; extracted from this repo in #28, its pre-extraction history lives here), a crates.io dependency (`sherwood = "0.10"`) in `Cargo.toml`. This repo is the site: its `content/`, its dynamic pages and layouts, and a `main.rs` calling the engine. Engine internals are documented in `../sherwood/CLAUDE.md`; styling comes from drizzle-css (`../drizzle`). The three evolve together. Page content is authored as Markdown; HTML pages are styled with the classless drizzle-css framework.
 
 ## Commands
 
@@ -55,7 +55,7 @@ Deployment gotchas (all hit in practice):
 - **`www` needs its own cert** (`fly certs add www.thombruce.com`) even though Sherwood redirects it to the apex — the TLS handshake happens before the redirect can be sent. Also add a `www` CNAME.
 - **Scale-to-zero** (`min_machines_running = 0`): a first SSH connection to a cold machine may time out; reconnect wakes it. Set to `1` for always-on.
 - **SSH host key** is loaded from the `SSH_HOST_KEY` secret (an OpenSSH-format private key); set it (`fly secrets set SSH_HOST_KEY="$(cat keyfile)"`) so the fingerprint stays stable across deploys. If unset, Sherwood falls back to an ephemeral key (fine for local dev) — but then a redeploy changes the fingerprint and clients get `REMOTE HOST IDENTIFICATION HAS CHANGED`. Set once; a Fly secret persists across deploys.
-- **`content/` must be in the build context** — all Markdown is embedded from `content/` with `include_dir!` at compile time, so the `Dockerfile` copies `content/` alongside `src/`. Sherwood is fetched by Cargo from its git tag during the build. New content appears once its file is committed and the image rebuilt.
+- **`content/` must be in the build context** — all Markdown is embedded from `content/` with `include_dir!` at compile time, so the `Dockerfile` copies `content/` alongside `src/`. Sherwood is fetched from crates.io during the build. New content appears once its file is committed and the image rebuilt.
 
 ## Linting
 

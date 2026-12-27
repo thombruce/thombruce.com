@@ -2812,8 +2812,9 @@ dependencies = [
 
 [[package]]
 name = "sherwood"
-version = "0.10.0-alpha.11"
-source = "git+https://github.com/thombruce/sherwood?tag=v0.10.0-alpha.11#0b1f12f75cf35430c91306db1d672b85e422de40"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eeb79814df1a88a015883f5605ec8e855953be98ad38738f26ee0dcabe9ee899"
 dependencies = [
  "axum",
  "drizzle-css",
