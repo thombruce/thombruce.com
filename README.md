@@ -3,7 +3,7 @@
 Personal website of Thom Bruce, served two ways from one binary:
 
 - **HTTP**: [thombruce.com](https://thombruce.com), HTML rendered by [Axum](https://github.com/tokio-rs/axum) and styled with the classless [drizzle-css](https://crates.io/crates/drizzle-css).
-- **SSH**: `ssh thombruce.com`, the same content as a terminal UI built with [russh](https://github.com/Eugeny/russh) and [ratatui](https://ratatui.rs).
+- **SSH**: `ssh thombruce.com`, the same content in a virtual terminal: the page above a `$ ` prompt, explored with `ls` and `cd`. Built with [russh](https://github.com/Eugeny/russh) and [ratatui](https://ratatui.rs).
 
 Content is plain Markdown in `content/`. The directory structure *is* the site: there are no routes to wire up and no nav to maintain. The engine behind it is [Sherwood](https://github.com/thombruce/sherwood), which this site uses as a git dependency.
 
@@ -127,7 +127,7 @@ Available templates:
 
 The blog uses `default_layout: post`. The code section sets `default_layout: project` and `default_index_layout: projects`, which its Flexi subfolder inherits; the Colophon picks `layout: project` for itself. An unknown template name, or a page template used for a listing, stops the server at startup with an error naming the file.
 
-`post` ships with the engine, [Sherwood](https://github.com/thombruce/sherwood); `project` and `projects` are this site's own, in `src/layouts/`. Each template is one file with the HTML version and the terminal (SSH) version side by side. Without a terminal version, SSH shows the page generically. Over SSH a listing keeps its numbered entries, so a listing template's terminal version adds detail lines under each entry instead. To add a template, write `src/layouts/<name>.rs` declaring a `LAYOUT`, add its `mod` line, and register it in `src/main.rs` with `.layout(…)` (pages) or `.index_layout(…)` (listings). A site template named like an engine one replaces it.
+`post` ships with the engine, [Sherwood](https://github.com/thombruce/sherwood); `project` and `projects` are this site's own, in `src/layouts/`. Each template is one file with the HTML version and the terminal (SSH) version side by side. Without a terminal version, SSH shows the page generically. Over SSH a listing shows every entry, so a listing template's terminal version adds detail lines under each entry instead. To add a template, write `src/layouts/<name>.rs` declaring a `LAYOUT`, add its `mod` line, and register it in `src/main.rs` with `.layout(…)` (pages) or `.index_layout(…)` (listings). A site template named like an engine one replaces it.
 
 ### Dynamic routes
 
@@ -135,12 +135,18 @@ Some routes are registered in code rather than written as content: `/style.css`,
 
 ## Over SSH
 
-| Where              | Keys                                                                         |
-| ------------------ | ---------------------------------------------------------------------------- |
-| Everywhere         | `↑`/`↓` scroll a line · `PgUp`/`PgDn` scroll a page · `q` quit                |
-| Top-level pages    | the bracketed letter in the footer opens that nav entry · `space` scrolls     |
-| Listings           | `1`–`9`, `0` open an entry · `>`/`<` next/previous page · `b` up · `h` home   |
-| Pages in a listing | `b` back to the listing · `h` home · `space` scrolls                          |
+`ssh thombruce.com` opens a virtual terminal (`src/terminal.rs`, the site's own `Site::ssh_layout`): the current page above a `$ ` prompt. The content tree reads as a filesystem, with listings as directories.
+
+| Command      | Does                                                     |
+| ------------ | -------------------------------------------------------- |
+| `ls [path]`  | list what's here (directories end in `/`)                |
+| `cd [path]`  | show that page; `..` up, `~` or `/` (or `cd` alone) home |
+| `pwd`        | print where you are                                      |
+| `clear`      | clear the command output                                 |
+| `help`       | list the commands                                        |
+| `exit`       | leave (Ctrl-C or Ctrl-D too)                             |
+
+`↑`/`↓` scroll the page (`PgUp`/`PgDn` too, where the keyboard has them). `Tab` completes a command or path; `←`/`→`, `Home`/`End` move along the line. There's no command history: the arrows scroll.
 
 ## Development
 
