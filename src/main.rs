@@ -4,17 +4,19 @@ use sherwood::Site;
 
 mod handlers;
 mod layouts;
+mod terminal;
 
 static CONTENT: Dir = include_dir!("$CARGO_MANIFEST_DIR/content");
 
-// The site: its content, the dynamic pages in handlers/, and the layouts in
-// layouts/.
+// The site: its content, the dynamic pages in handlers/, the layouts in
+// layouts/, and over SSH the virtual terminal (terminal.rs).
 fn site() -> Site {
     Site::new(&CONTENT)
         .route("/count", handlers::count::route())
         .route("/echo", get(handlers::echo::show))
         .layout(layouts::project::LAYOUT)
         .index_layout(layouts::projects::LAYOUT)
+        .ssh_layout(|ctx: sherwood::ScreenContext| terminal::Terminal::new(ctx.content))
 }
 
 #[tokio::main]
