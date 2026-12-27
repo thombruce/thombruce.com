@@ -785,9 +785,9 @@ dependencies = [
 
 [[package]]
 name = "drizzle-css"
-version = "0.1.9"
+version = "0.1.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecc2ef7fb960f7412487425cddd787120a968026e09f505c70be4b4eb0a0447c"
+checksum = "56dff8821d01a07e21bd9bf59b32e53c1322d17f37fb2d2bf5ddc29eb1d9cb6b"
 
 [[package]]
 name = "dunce"
@@ -2812,9 +2812,9 @@ dependencies = [
 
 [[package]]
 name = "sherwood"
-version = "0.10.2"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d240b53799044eff234a6c6a7ddca7a4623e6e2ec7c92a185e8abd6fa8565e12"
+checksum = "eae65a09414ed55bd1d0c4ea70cf37a1d8cde762433990f5768e7102346e4b0f"
 dependencies = [
  "axum",
  "drizzle-css",

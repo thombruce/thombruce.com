@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Personal website for thombruce.com. One binary serves two frontends from a shared content source: an Axum (Rust) HTTP site rendering HTML, and an SSH/TUI frontend rendering text. The engine is **Sherwood** (`thombruce/sherwood`, checked out at `../sherwood` in `~/Development/@Sherwood/`; extracted from this repo in #28, its pre-extraction history lives here), a crates.io dependency (`sherwood = "0.10"`) in `Cargo.toml`. This repo is the site: its `content/`, its dynamic pages and layouts, and a `main.rs` calling the engine. Engine internals are documented in `../sherwood/CLAUDE.md`; styling comes from drizzle-css (`../drizzle`). The three evolve together. Page content is authored as Markdown; HTML pages are styled with the classless drizzle-css framework.
+Personal website for thombruce.com. One binary serves two frontends from a shared content source: an Axum (Rust) HTTP site rendering HTML, and an SSH/TUI frontend rendering text. The engine is **Sherwood** (`thombruce/sherwood`, checked out at `../sherwood` in `~/Development/@Sherwood/`; extracted from this repo in #28, its pre-extraction history lives here), a crates.io dependency (`sherwood = "0.11"`) in `Cargo.toml`. This repo is the site: its `content/`, its dynamic pages and layouts, and a `main.rs` calling the engine. Engine internals are documented in `../sherwood/CLAUDE.md`; styling comes from drizzle-css (`../drizzle`). The three evolve together. Page content is authored as Markdown; HTML pages are styled with the classless drizzle-css framework.
 
 ## Commands
 
